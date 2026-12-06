@@ -23,6 +23,10 @@ jobs:
           pip3 install flask
           pip3 install gunicorn
           pip3 install requests
+          pip3 install flask-bootstrap
+          pip3 install flask-wtf
+          pip3 install pillow
+          pip3 install tensorflow==2.13.1 keras==2.13.1 numpy==1.24.3
 
       - name: Start Gunicorn and HTTP client
         run: |

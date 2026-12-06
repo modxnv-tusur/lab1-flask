@@ -1,0 +1,39 @@
+{% extends "bootstrap/base.html" %}
+{% import "bootstrap/wtf.html" as wtf %}
+
+<!-- Задаем заголовок страницы -->
+{% block title %}This is an page{% endblock %}
+
+<!-- Блок body -->
+{% block content %}
+
+{{ wtf.quick_form(form, method='post', enctype="multipart/form-data", action="net") }}
+
+<h2>Classes: </h2>
+
+<!-- Проверяем, есть ли данные классификации -->
+{% if neurodic %}
+
+    <!-- Отображаем результаты классификации -->
+    {% for key, value in neurodic.items() %}
+        <h3>{{ key }}: {{ value }}</h3>
+    {% endfor %}
+
+{% else %}
+    <h3>There is no classes</h3>
+{% endif %}
+
+<h2>Image is here: </h2>
+
+<!-- Отображаем загруженное изображение -->
+{% if image_name %}
+    <p>{{ image_name }}</p>
+    <p>
+        <img src="{{ image_name }}" class="img-rounded"
+             alt="My Image" width="224" height="224" />
+    </p>
+{% else %}
+    <p>There is no image yet</p>
+{% endif %}
+
+{% endblock %}
