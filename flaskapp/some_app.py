@@ -6,6 +6,8 @@ from flask import render_template
 
 app = Flask(__name__)
 
+# Ограничиваем размер входящего HTTP-запроса до 16 МБ
+app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
 
 # Декоратор для вывода страницы по умолчанию
 @app.route("/")
@@ -81,10 +83,10 @@ import os
 # Подключаем модуль нейронной сети
 import net as neuronet
 
-
 # Метод обработки запросов GET и POST от клиента
 @app.route("/net", methods=['GET', 'POST'])
 def net():
+
     # Создаем объект формы
     form = NetForm()
 
@@ -101,18 +103,21 @@ def net():
             secure_filename(form.upload.data.filename)
         )
 
-        # Читаем изображения из каталога static
-        fcount, fimage = neuronet.read_image_files(10, './static')
+        # Читаем только загруженное изображение
+        with Image.open(form.upload.data.stream) as img:
 
-        # Передаем изображения на классификацию
-        decode = neuronet.getresult(fimage)
+            # Уменьшаем изображение до входного размера сети
+            image = img.resize((224, 224)).convert('RGB')
+
+        # Передаем одно изображение на классификацию
+        decode = neuronet.getresult([image])
 
         # Записываем результаты классификации в словарь
         for elem in decode:
             neurodic[elem[0][1]] = elem[0][2]
 
-        # Сохраняем загруженный файл
-        form.upload.data.save(filename)
+        # Сохраняем уменьшенное изображение
+        image.save(filename)
 
     # Передаем данные в HTML-шаблон
     return render_template(
@@ -121,6 +126,7 @@ def net():
         image_name=filename,
         neurodic=neurodic
     )
+
 from flask import request
 from flask import Response
 
