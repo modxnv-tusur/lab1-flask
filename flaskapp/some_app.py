@@ -177,5 +177,27 @@ def apinet():
 
     return resp
 
+import lxml.etree as ET
+
+
+@app.route("/apixml", methods=['GET', 'POST'])
+def apixml():
+    # Парсим XML-файл в DOM
+    dom = ET.parse("./static/xml/file.xml")
+
+    # Парсим шаблон в DOM
+    xslt = ET.parse("./static/xml/file.xslt")
+
+    # Получаем трансформер
+    transform = ET.XSLT(xslt)
+
+    # Преобразуем XML с помощью XSLT
+    newhtml = transform(dom)
+
+    # Преобразуем DOM в последовательность байтов
+    strfile = ET.tostring(newhtml)
+
+    return strfile
+
 if __name__ == "__main__":
     app.run(host='127.0.0.1', port=5000)

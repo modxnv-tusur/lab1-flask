@@ -38,7 +38,13 @@ resnet = keras.applications.resnet_v2.ResNet50V2(
 
 # Чтение изображений из каталога
 def read_image_files(files_max_count, dir_name):
-    files = os.listdir(dir_name)
+
+    # Получаем только файлы, исключая каталоги
+    files = [
+        item.name for item in os.scandir(dir_name)
+        if item.is_file()
+    ]
+
     files_count = files_max_count
 
     if files_max_count > len(files):
@@ -46,6 +52,7 @@ def read_image_files(files_max_count, dir_name):
 
     image_box = [[]] * files_count
 
+    # Читаем изображения в список
     for file_i in range(files_count):
         image_box[file_i] = Image.open(
             dir_name + '/' + files[file_i]
