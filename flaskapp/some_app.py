@@ -1,3 +1,4 @@
+import os
 print("Hello world")
 
 from flask import Flask
@@ -39,7 +40,7 @@ from flask_wtf.file import FileField, FileAllowed, FileRequired
 # Секретный ключ приложения для CSRF-защиты
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY')
 
-import os
+
 # Настройки Google reCAPTCHA
 app.config['RECAPTCHA_USE_SSL'] = True
 app.config['RECAPTCHA_PUBLIC_KEY'] = os.getenv('RECAPTCHA_PUBLIC_KEY')
