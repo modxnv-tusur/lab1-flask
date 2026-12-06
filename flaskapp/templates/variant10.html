@@ -1,0 +1,309 @@
+
+{% extends "bootstrap/base.html" %}
+
+{% block title %}
+Лабораторная работа № 1. Вариант 10
+{% endblock %}
+
+{% block styles %}
+
+{{ super() }}
+
+<style>
+    body {
+        background-color: #f5f5f5;
+    }
+
+    .main-container {
+        max-width: 1200px;
+        margin: 25px auto;
+    }
+
+    .result-image {
+        display: block;
+        max-width: 100%;
+        max-height: 450px;
+        margin: 15px auto;
+    }
+
+    .histogram svg {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+
+    .histogram-legend {
+        text-align: center;
+        margin-bottom: 15px;
+    }
+
+    .color-red {
+        color: #FF0000;
+    }
+
+    .color-green {
+        color: #008000;
+    }
+
+    .color-blue {
+        color: #0000FF;
+    }
+
+    .color-input {
+        width: 100px;
+        height: 40px;
+        padding: 3px;
+    }
+</style>
+
+{% endblock %}
+
+
+{% block content %}
+
+<div class="container main-container">
+
+    <!-- Заголовок лабораторной работы -->
+    <div class="page-header">
+        <h2>
+            Лабораторная работа № 1
+        </h2>
+
+        <h3>
+            Вариант 10. Нанесение креста на изображение
+        </h3>
+
+        <p>
+            Выполнил: Попов И. Е.
+        </p>
+    </div>
+
+    <!-- Сообщение об ошибке обработки -->
+    {% if error %}
+        <div class="alert alert-danger">
+            {{ error }}
+        </div>
+    {% endif %}
+
+    <!-- Панель ввода исходных данных -->
+    <div class="panel panel-primary">
+
+        <div class="panel-heading">
+            Параметры обработки изображения
+        </div>
+
+        <div class="panel-body">
+
+            <form method="POST"
+                  enctype="multipart/form-data">
+
+                <!-- CSRF-защита -->
+                {{ form.hidden_tag() }}
+
+                <div class="form-group">
+                    {{ form.openid.label }}
+                    {{ form.openid(class_="form-control") }}
+                </div>
+
+                <div class="form-group">
+                    {{ form.upload.label }}
+                    {{ form.upload(accept=".jpg,.jpeg,.png") }}
+
+                    <p class="help-block">
+                        Допустимые форматы: JPG и PNG.
+                    </p>
+                </div>
+
+                <div class="row">
+
+                    <div class="col-sm-4">
+                        <div class="form-group">
+                            {{ form.orientation.label }}
+
+                            {{ form.orientation(
+                                class_="form-control"
+                            ) }}
+                        </div>
+                    </div>
+
+                    <div class="col-sm-4">
+                        <div class="form-group">
+                            {{ form.color.label }}
+
+                            {{ form.color(
+                                class_="form-control color-input"
+                            ) }}
+                        </div>
+                    </div>
+
+                    <div class="col-sm-4">
+                        <div class="form-group">
+                            {{ form.thickness.label }}
+
+                            {{ form.thickness(
+                                class_="form-control",
+                                min=1,
+                                max=20
+                            ) }}
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Проверка пользователя -->
+                <div class="form-group">
+                    {{ form.recaptcha }}
+                </div>
+
+                <!-- Ошибки валидации формы -->
+                {% if form.errors %}
+
+                    <div class="alert alert-danger">
+
+                        {% for field, errors in form.errors.items() %}
+
+                            {% for message in errors %}
+                                <p>{{ message }}</p>
+                            {% endfor %}
+
+                        {% endfor %}
+
+                    </div>
+
+                {% endif %}
+
+                {{ form.submit(class_="btn btn-primary") }}
+
+            </form>
+
+        </div>
+    </div>
+
+    <!-- Результаты обработки изображения -->
+    {% if original_image and result_image %}
+
+        <h3>Результаты обработки</h3>
+
+        <div class="row">
+
+            <!-- Исходное изображение -->
+            <div class="col-md-6">
+
+                <div class="panel panel-default">
+
+                    <div class="panel-heading">
+                        Исходное изображение
+                    </div>
+
+                    <div class="panel-body">
+
+                        <img src="{{ original_image }}"
+                             class="result-image"
+                             alt="Исходное изображение">
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Преобразованное изображение -->
+            <div class="col-md-6">
+
+                <div class="panel panel-success">
+
+                    <div class="panel-heading">
+                        Обработанное изображение
+                    </div>
+
+                    <div class="panel-body">
+
+                        <img src="{{ result_image }}"
+                             class="result-image"
+                             alt="Обработанное изображение">
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Графики распределения цветов -->
+        <h3>Графики распределения цветов RGB</h3>
+
+        <div class="histogram-legend">
+
+            <strong class="color-red">
+                R — красный
+            </strong>
+
+            &nbsp;&nbsp;
+
+            <strong class="color-green">
+                G — зелёный
+            </strong>
+
+            &nbsp;&nbsp;
+
+            <strong class="color-blue">
+                B — синий
+            </strong>
+
+        </div>
+
+        <div class="row">
+
+            <!-- Гистограмма исходного изображения -->
+            <div class="col-md-6">
+
+                <div class="panel panel-default">
+
+                    <div class="panel-heading">
+                        Исходное распределение цветов
+                    </div>
+
+                    <div class="panel-body histogram">
+
+                        {{ histogram_original | safe }}
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Гистограмма результата -->
+            <div class="col-md-6">
+
+                <div class="panel panel-success">
+
+                    <div class="panel-heading">
+                        Распределение цветов после обработки
+                    </div>
+
+                    <div class="panel-body histogram">
+
+                        {{ histogram_result | safe }}
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+    <hr>
+
+    <p class="text-center text-muted">
+        ТУСУР. Лабораторная работа № 1.
+        Индивидуальное задание. Вариант 10.
+    </p>
+
+</div>
+
+{% endblock %}

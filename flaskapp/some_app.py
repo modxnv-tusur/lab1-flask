@@ -33,10 +33,22 @@ def data_to():
 
 # Модули работы с формами и полями в формах
 from flask_wtf import FlaskForm, RecaptchaField
-from wtforms import StringField, SubmitField, TextAreaField
+from wtforms import (
+    StringField,
+    SubmitField,
+    TextAreaField,
+    SelectField,
+    IntegerField
+)
+
+from wtforms.fields import ColorField
 
 # Модули валидации полей формы
-from wtforms.validators import DataRequired
+from wtforms.validators import (
+    DataRequired,
+    NumberRange,
+    Regexp
+)
 from flask_wtf.file import FileField, FileAllowed, FileRequired
 
 # Секретный ключ приложения для CSRF-защиты
@@ -204,6 +216,220 @@ def apixml():
     strfile = ET.tostring(newhtml)
 
     return strfile
+
+
+# Индивидуальное задание лабораторной работы № 1
+# Вариант 10. Нанесение креста на изображение
+
+class Variant10Form(FlaskForm):
+
+    # Имя пользователя
+    openid = StringField(
+        'Имя пользователя',
+        validators=[
+            DataRequired(
+                message='Введите имя пользователя'
+            )
+        ]
+    )
+
+    # Исходное изображение
+    upload = FileField(
+        'Исходное изображение',
+        validators=[
+            FileRequired(
+                message='Выберите изображение'
+            ),
+            FileAllowed(
+                ['jpg', 'jpeg', 'png'],
+                'Допускаются только JPG и PNG'
+            )
+        ]
+    )
+
+    # Выбор ориентации креста
+    orientation = SelectField(
+        'Вид креста',
+        choices=[
+            ('vertical', 'Вертикальный'),
+            ('horizontal', 'Горизонтальный')
+        ],
+        default='vertical',
+        validators=[DataRequired()]
+    )
+
+    # Выбор цвета креста
+    color = ColorField(
+        'Цвет креста',
+        default='#ff0000',
+        validators=[
+            DataRequired(),
+            Regexp(
+                r'^#[0-9a-fA-F]{6}$',
+                message='Некорректный цвет RGB'
+            )
+        ]
+    )
+
+    # Толщина линий креста
+    thickness = IntegerField(
+        'Толщина линий, %',
+        default=5,
+        validators=[
+            DataRequired(),
+            NumberRange(
+                min=1,
+                max=20,
+                message='Допустимое значение от 1 до 20'
+            )
+        ]
+    )
+
+    # Проверка пользователя
+    recaptcha = RecaptchaField()
+
+    # Кнопка отправки формы
+    submit = SubmitField('Обработать изображение')
+
+
+
+# Модуль обработки изображений индивидуального задания
+from variant10 import (
+    draw_cross,
+    get_histogram,
+    histogram_to_svg
+)
+
+from PIL import UnidentifiedImageError
+
+
+# Преобразование изображения в строку Base64
+def image_to_base64(image):
+    """
+    Преобразует изображение Pillow в Data URI
+    для непосредственного отображения в HTML.
+    """
+
+    with BytesIO() as buffer:
+
+        # Сохраняем изображение в оперативную память
+        image.save(buffer, format='PNG')
+
+        # Кодируем изображение в Base64
+        encoded = base64.b64encode(
+            buffer.getvalue()
+        ).decode('utf-8')
+
+    return 'data:image/png;base64,' + encoded
+
+
+# Индивидуальное задание. Вариант 10
+@app.route('/variant10', methods=['GET', 'POST'])
+def variant10_page():
+
+    # Создаем форму ввода параметров
+    form = Variant10Form()
+
+    # Инициализируем переменные результата
+    original_image = None
+    result_image = None
+    histogram_original = None
+    histogram_result = None
+    error = None
+
+    # Проверяем отправку и корректность формы
+    if form.validate_on_submit():
+
+        try:
+
+            # Открываем загруженное изображение
+            with Image.open(form.upload.data.stream) as img:
+
+                # Проверяем формат содержимого файла
+                if img.format not in ('JPEG', 'PNG'):
+                    raise ValueError(
+                        'Допускаются только JPG и PNG'
+                    )
+
+                # Ограничиваем количество пикселей
+                if img.width * img.height > 20000000:
+                    raise ValueError(
+                        'Изображение превышает 20 мегапикселей'
+                    )
+
+                # Ограничиваем размеры изображения,
+                # сохраняя исходные пропорции
+                img.thumbnail((1024, 1024))
+
+                # Преобразуем изображение в RGB
+                original = img.convert('RGB')
+
+            # Наносим крест согласно параметрам формы
+            result = draw_cross(
+                original,
+                form.orientation.data,
+                form.color.data,
+                form.thickness.data
+            )
+
+            # Вычисляем распределение цветов
+            hist_original = get_histogram(original)
+            hist_result = get_histogram(result)
+
+            # Определяем общий масштаб графиков
+            max_value = max(
+                max(channel)
+                for hist in (hist_original, hist_result)
+                for channel in hist.values()
+            )
+
+            # Формируем график исходного изображения
+            histogram_original = histogram_to_svg(
+                hist_original,
+                'Исходное изображение',
+                max_value
+            )
+
+            # Формируем график результата
+            histogram_result = histogram_to_svg(
+                hist_result,
+                'Обработанное изображение',
+                max_value
+            )
+
+            # Подготавливаем изображения для HTML
+            original_image = image_to_base64(original)
+            result_image = image_to_base64(result)
+
+        except (
+            UnidentifiedImageError,
+            Image.DecompressionBombError,
+            OSError,
+            ValueError
+        ) as exc:
+
+            # Записываем информацию об ошибке в журнал
+            app.logger.warning(
+                'Variant 10 image processing error: %s',
+                exc
+            )
+
+            error = (
+                'Не удалось обработать изображение. '
+                'Проверьте формат и размер файла.'
+            )
+
+    # Передаем форму и результаты в HTML-шаблон
+    return render_template(
+        'variant10.html',
+        form=form,
+        original_image=original_image,
+        result_image=result_image,
+        histogram_original=histogram_original,
+        histogram_result=histogram_result,
+        error=error
+    )
+
 
 if __name__ == "__main__":
     app.run(host='127.0.0.1', port=5000)
