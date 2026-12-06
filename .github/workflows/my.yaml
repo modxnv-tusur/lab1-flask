@@ -22,8 +22,9 @@ jobs:
         run: |
           pip3 install flask
           pip3 install gunicorn
+          pip3 install requests
 
-      - name: Start Gunicorn
+      - name: Start Gunicorn and HTTP client
         run: |
           cd flaskapp
           bash st.sh
