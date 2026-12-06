@@ -1,0 +1,22 @@
+name: 'Test Flask project'
+
+on: [push]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Flask
+        run: pip3 install flask
+
+      - name: Start application
+        run: python3 ./flaskapp/some_app.py
