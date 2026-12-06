@@ -15,8 +15,15 @@ jobs:
         with:
           python-version: '3.8'
 
-      - name: Install Flask
-        run: pip3 install flask
+      - name: Set executable permissions
+        run: chmod +x ./flaskapp/st.sh
 
-      - name: Start application
-        run: python3 ./flaskapp/some_app.py
+      - name: Install dependencies
+        run: |
+          pip3 install flask
+          pip3 install gunicorn
+
+      - name: Start Gunicorn
+        run: |
+          cd flaskapp
+          bash st.sh
