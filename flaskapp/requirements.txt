@@ -1,0 +1,11 @@
+Flask==3.0.3
+gunicorn==23.0.0
+requests==2.32.4
+Flask-Bootstrap==3.3.7.1
+Flask-WTF==1.2.1
+WTForms==3.1.2
+Pillow==10.4.0
+tensorflow==2.13.1
+keras==2.13.1
+numpy==1.24.3
+lxml==6.2.1

@@ -36,9 +36,8 @@ from wtforms import StringField, SubmitField, TextAreaField
 from wtforms.validators import DataRequired
 from flask_wtf.file import FileField, FileAllowed, FileRequired
 
-# Используем CSRF-токен
-SECRET_KEY = 'secret'
-app.config['SECRET_KEY'] = SECRET_KEY
+# Секретный ключ приложения для CSRF-защиты
+app.config['SECRET_KEY'] = os.getenv('SECRET_KEY')
 
 import os
 # Настройки Google reCAPTCHA
